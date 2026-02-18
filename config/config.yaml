@@ -1,0 +1,230 @@
+app:
+  name: "AI SQL + .NET RAG Agent"
+  environment: "dev"
+
+
+llm:
+  # provider: one of ["openai", "deepseek", "gemini-openai", "ollama"]
+  provider: "openai" 
+  model: "gpt-4.1-mini"                # matches what you saw in `ollama list`. Open is model for example: gpt-4o-mini. 
+  temperature: 0.1
+  timeout_seconds: 60
+  max_retries: 10
+  # For openai: leave base_url empty; for others supply as below.
+  base_url: ""   # e.g., "https://api.deepseek.com" or "http://localhost:11434/v1" (Ollama)
+
+
+
+
+
+  # API keys are read from environment (.env) to avoid committing secrets:
+  # OPENAI_API_KEY, DEEPSEEK_API_KEY, GEMINI_API_KEY, OLLAMA_API_KEY (placeholder)
+  # Azure/OpenAI variants can also be supported by pointing base_url + key.
+
+database:
+  # Full ODBC string; enforce read-only at connection level where possible.
+  # Use your AG listener if you want read-only routing to secondaries.
+  # Dialect is T-SQL.
+   odbc_connect: "Driver={ODBC Driver 18 for SQL Server};Server=msdfs1398354461;Database=Haji_Ps_test;Encrypt=yes;TrustServerCertificate=yes;UID=sa;PWD=YourPassword;"
+  # The engine is created with: mssql+pyodbc:///?odbc_connect=<urlencoded string>
+  # ApplicationIntent=ReadOnly & AG listener encourages read-only routing. :contentReference[oaicite:7]{index=7}
+
+limits:
+  default_page_size: 200
+  max_page_size: 1000
+  hard_row_cap: 10000        # will auto-paginate/hard-cap if query is too large
+  query_timeout_seconds: 60
+
+security:
+  allow_ctes: true           # WITH ... SELECT ok
+  block_functions:
+    - "OPENROWSET"
+    - "OPENDATASOURCE"
+    - "xp_cmdshell"
+    - "sp_OA%"
+    - "sp_executesql"        # we generate plain SELECT only
+    - "EXEC"
+    - "EXECUTE"
+  block_keywords:
+    - "INSERT"
+    - "UPDATE"
+    - "DELETE"
+    - "MERGE"
+    - "TRUNCATE"
+    - "DROP"
+    - "ALTER"
+    - "CREATE"
+    - "GRANT"
+    - "REVOKE"
+    - "BACKUP"
+    - "RESTORE"
+
+chat_history:
+  enabled: true
+  sqlite_path: "db/chat_history.sqlite3"
+  max_messages_per_session: 30
+
+schema:
+  path: "codebase/schema/database_schema.json"   # Your exported schema JSON
+  dialect: "tsql"
+
+ui:
+  enable_charts: true
+
+retriever:
+  enabled: true
+  persist_path: ./rag_index_store/chroma_schema_index
+  top_k: 25   # you can set 10, 30, 50 depending on needs
+  embedding_model: all-MiniLM-L6-v2
+
+
+mock_flow:
+  enabled: "0"          # when 1 → use dummy SQL + dummy data
+
+
+# ================================================
+# 🆕 .NET CODEBASE RAG CONFIGURATION
+# ================================================
+dotnet_rag:
+  # Enable/disable .NET RAG agent
+  enabled: true
+  
+  # 📁 Source code location
+  # IMPORTANT: Change this to point to your .NET solution folder
+  #source_path: "./codebase/dotnet_codebase/YourSolution"
+  source_path: "./codebase/dotnet_codebase/Moe.web"
+
+  stored_procedures_path: "./codebase/schema/stored_procedures"
+  
+  # 💾 Vector database settings
+  chroma_persist_path: "./rag_index_store/chroma_code_index"
+  collection_name: "dotnet_code"
+  
+  # 🔍 Retrieval settings
+  top_k_chunks: 10        # Number of code chunks to retrieve per query
+  chunk_overlap: 200      # Overlap between chunks (in characters)
+  
+  # 📝 File types to include in indexing
+  include_extensions:
+    - ".cs"           # C# files
+    - ".aspx"         # ASP.NET Web Forms pages
+    - ".ascx"         # User controls
+    - ".master"       # Master pages
+    - ".js"           # JavaScript
+    - ".css"          # Stylesheets
+    - ".sql"          # SQL scripts
+    - ".config"       # Configuration files
+    - ".json"         # JSON files
+  
+  # 🚫 Exclusion patterns (gitignore-style)
+  exclude_patterns:
+    - "bin/"
+    - "obj/"
+    - "packages/"
+    - "node_modules/"
+    - "*.dll"
+    - "*.pdb"
+    - "*.exe"
+    - "*.min.js"
+    - "*.min.css"
+    - ".vs/"
+    - ".vscode/"
+    - "*.user"
+    - "*.suo"
+    - "TestResults/"
+    - "*.cache"
+  
+  # ✂️ Chunking strategies per file type
+  chunking:
+    aspx:
+      strategy: "ui_sections"
+      max_chunk_size: 1500
+    cs:
+      strategy: "class_method"
+      max_chunk_size: 2000
+    sql:
+      strategy: "procedure"
+      max_chunk_size: 3000
+    js:
+      strategy: "function"
+      max_chunk_size: 1000
+    default:
+      strategy: "sliding_window"
+      max_chunk_size: 1000
+  
+  # 🧠 Embedding model (local, no API calls)
+  embedding_model: "all-MiniLM-L6-v2"
+  
+  # 🔐 Security scanning
+  scan_for_secrets: true
+  block_file_patterns:
+    - "*.pfx"
+    - "*.key"
+    - "*.pem"
+    - "*.cer"
+    - "appsettings.Production.json"
+    - "appsettings.Staging.json"
+
+
+# ================================================
+# 🆕 UNIVERSAL CODEBASE RAG CONFIGURATION
+# ================================================
+# Endpoint: /api/chat/universal
+# Built-in profiles: python, java, react, go, rust, php, ruby, cpp, flutter
+# ================================================
+universal_rag:
+  enabled: true
+
+  # 🔑 Main settings (change per project)
+  language: "python"
+ # source_path: "./codebase/universal_codebase/MyPythonProject"
+  source_path: "./codebase/universal_codebase/noor_mcp_code_assistant"
+
+  # 💾 Vector database
+  chroma_persist_path: "./rag_index_store/chroma_universal_index"
+  collection_name: "universal_code"
+
+  # 🔍 Retrieval
+  top_k_chunks: 10
+  chunk_overlap: 200
+
+  # 🧠 Embedding model (local, no API calls)
+  embedding_model: "all-MiniLM-L6-v2"
+
+  # 🔐 Security
+  scan_for_secrets: true
+
+  # 🔄 Auto-index on first request (false = must call /api/universal/reindex manually)
+  auto_index_on_startup: false
+
+  # 📦 Extra paths to index (SQL scripts, docs, etc.)
+  # extra_index_paths:
+  #   - path: "./codebase/schema/stored_procedures"
+  #     extensions: [".sql"]
+  #     label: "stored_procedures"
+  extra_index_paths: []
+
+  # 🔧 Extend built-in profile (merges, doesn't replace)
+  # profile_overrides:
+  #   python:
+  #     include_extensions: [".phtml"]
+  #     exclude_patterns: ["migrations/"]
+  profile_overrides: {}
+
+  # 💬 Override default LLM system prompt
+  # custom_system_prompt: |
+  #   You are an expert in our Flask microservices.
+
+  # 🛠️ Define new language profiles not in built-in list
+  # custom_profiles:
+  #   scala:
+  #     display_name: "Scala"
+  #     include_extensions: [".scala", ".sbt"]
+  #     exclude_patterns: ["target/"]
+  #     chunking:
+  #       scala: { strategy: "class_method", max_chunk_size: 2000 }
+  #       default: { strategy: "sliding_window", max_chunk_size: 1000 }
+  #     symbol_patterns:
+  #       classes: ['class\s+(\w+)', 'trait\s+(\w+)']
+  #       functions: ['def\s+(\w+)']
+  custom_profiles: {}

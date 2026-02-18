@@ -1,0 +1,91 @@
+{
+    "DatabaseSchema": [
+        {
+            "SchemaName": "app",
+            "TableName": "MigrationData",
+            "FullTableName": "app.MigrationData",
+            "Columns": {
+                "BY_EZ_MEM_ID": "nvarchar(20)",
+                "EZ_MEM_ID": "nvarchar(20)",
+                "REMARKS": "nvarchar(300)",
+                "REP_GRADE": "smallint",
+                "REP_TYPE_ID": "nvarchar(2)",
+                "SC_YEAR": "smallint"
+            },
+            "ForeignKeys": []
+        },
+        {
+            "SchemaName": "app",
+            "TableName": "TestTableOne",
+            "FullTableName": "app.TestTableOne",
+            "Columns": {
+                "ClassName": "float",
+                "GradeName": "nvarchar(510)",
+                "SchoolName": "nvarchar(510)"
+              
+            },
+            "ForeignKeys": []
+        },
+        {
+            "SchemaName": "BS",
+            "TableName": "TestTableTwo",
+            "FullTableName": "BS.TestTableTwo",
+            "Columns": {
+                "ArName": "nvarchar(200)",
+                "EnName": "nvarchar(200)",
+                "Id": "int"
+            },
+            "ForeignKeys": []
+        },
+        {
+            "SchemaName": "BS",
+            "TableName": "TestTableThree",
+            "FullTableName": "BS.TestTableThree",
+            "Columns": {
+                "ArName": "nvarchar(200)",
+                "EnName": "nvarchar(200)",
+                "Id": "int",
+                "LastUpdateDate": "datetime",
+                "LastUser": "int"
+            },
+            "ForeignKeys": []
+        },
+        {
+            "SchemaName": "BS",
+            "TableName": "TestTableFour",
+            "FullTableName": "BS.TestTableFour",
+            "Columns": {
+                "ArName": "nvarchar(200)",
+                "EnName": "nvarchar(200)",
+                "Id": "int",
+                "LastUpdateDate": "datetime",
+                "LastUser": "int"
+              
+            },
+            "ForeignKeys": []
+        },
+        {
+            "SchemaName": "BS",
+            "TableName": "TestTableFive",
+            "FullTableName": "BS.TestTableFive",
+            "Columns": {
+                "Id": "int",
+                "LastUpdateDate": "datetime",
+                "LastUser": "int",
+                "RequestId": "int"
+            },
+            "ForeignKeys": [
+                {
+                    "ParentColumn": "RepeatedBudgetId",
+                    "ReferencedTable": "BS.TestTableSix",
+                    "ReferencedColumn": "Id"
+                },
+                {
+                    "ParentColumn": "RequestId",
+                    "ReferencedTable": "BS.TestTableSeven",
+                    "ReferencedColumn": "Id"
+                }
+            ]
+        }
+    ]
+}
